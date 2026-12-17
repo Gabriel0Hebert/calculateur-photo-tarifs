@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Estimation de ta facture — Photographie sportive</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f9f7f7;
+      color: #222;
+      margin: 0;
+      padding: 24px;
+      display: flex;
+      justify-content: center;
+    }
+    .card {
+      background: #fff;
+      max-width: 720px;
+      width: 100%;
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 6px 24px rgba(90, 20, 20, 0.08);
+    }
+    h1 { font-size: 1.35rem; margin: 0 0 6px; color: #5A1414; }
+    .subtitle { font-size: 0.92rem; color: #555; margin: 0 0 20px; }
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 18px 0;
+    }
+    .stat {
+      background: #fcf8f8;
+      border: 1px solid #eedddd;
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .stat-label { font-size: 0.78rem; color: #666; }
+    .stat-value { font-size: 1.25rem; font-weight: 700; margin-top: 4px; color: #5A1414; }
+    .control { margin-bottom: 14px; }
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #5A1414;
+      cursor: pointer;
+    }
+    .note { font-size: 0.8rem; color: #666; margin-top: 14px; }
+    @media (max-width: 560px) {
+      .summary { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Estimation de ta facture — Photographie sportive</h1>
+    <p class="subtitle">Plus vous êtes nombreux au match, moins les frais de déplacement te coûtent cher !</p>
+
+    <canvas id="priceChart" height="140"></canvas>
+
+    <div class="summary">
+      <div class="stat">
+        <div class="stat-label">Ta part de déplacement</div>
+        <div class="stat-value" id="travelShare">3.50 $</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Ton forfait photo</div>
+        <div class="stat-value" id="baseDisplay">15.00 $</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Facture totale estimée</div>
+        <div class="stat-value" id="totalDisplay">18.50 $</div>
+      </div>
+    </div>
+
+    <div class="control">
+      <div class="control-header">
+        <label for="baseTarif">Ton forfait photo (ex. 5$ photo unique, 15$ séance)</label>
+        <span id="baseVal">15 $</span>
+      </div>
+      <input type="range" id="baseTarif" min="5" max="50" step="5" value="15" />
+    </div>
+
+    <div class="control">
+      <div class="control-header">
+        <label for="transportHeures">Temps de transport jusqu'au terrain (h)</label>
+        <span id="hoursVal">1 h</span>
+      </div>
+      <input type="range" id="transportHeures" min="0.5" max="4" step="0.5" value="1" />
+    </div>
+
+    <div class="control">
+      <div class="control-header">
+        <label for="clients">Nombre de clients au même match (avec tes amis)</label>
+        <span id="clientsVal">4</span>
+      </div>
+      <input type="range" id="clients" min="1" max="4" step="1" value="4" />
+    </div>
+
+    <p class="note">Les frais de déplacement (10 $/h + billet fixe de 4 $) sont divisés à parts égales entre tous les clients présents à l'événement.</p>
+  </div>
+
+  <script>
+    const baseInput = document.getElementById('baseTarif');
+    const hoursInput = document.getElementById('transportHeures');
+    const clientsInput = document.getElementById('clients');
+
+    const ctx = document.getElementById('priceChart').getContext('2d');
+    const chart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: [1, 2, 3, 4],
+        datasets: [
+          {
+            label: 'Ta facture totale (forfait + déplacement)',
+            data: [],
+            borderColor: '#5A1414',
+            backgroundColor: 'rgba(90, 20, 20, 0.15)',
+            fill: true,
+            tension: 0.25,
+            borderWidth: 2.5,
+            pointBackgroundColor: '#5A1414'
+          },
+          {
+            label: 'Prix du forfait photo seul',
+            data: [],
+            borderColor: '#C84B4B',
+            backgroundColor: 'transparent',
+            fill: false,
+            borderDash: [5, 5],
+            borderWidth: 2,
+            pointRadius: 0
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        scales: {
+          x: { title: { display: true, text: 'Nombre de clients au même match' } },
+          y: { beginAtZero: true, title: { display: true, text: 'Ta facture totale ($)' } }
+        }
+      }
+    });
+
+    function update() {
+      const base = parseFloat(baseInput.value);
+      const hours = parseFloat(hoursInput.value);
+      const clients = parseInt(clientsInput.value, 10);
+
+      document.getElementById('baseVal').textContent = base + ' $';
+      document.getElementById('hoursVal').textContent = hours + ' h';
+      document.getElementById('clientsVal').textContent = clients;
+
+      const travelTotal = hours * 10 + 4;
+      const share = travelTotal / clients;
+      const total = base + share;
+
+      document.getElementById('travelShare').textContent = share.toFixed(2) + ' $';
+      document.getElementById('baseDisplay').textContent = base.toFixed(2) + ' $';
+      document.getElementById('totalDisplay').textContent = total.toFixed(2) + ' $';
+
+      chart.data.datasets[0].data = [1, 2, 3, 4].map(n => +(base + travelTotal / n).toFixed(2));
+      chart.data.datasets[1].data = [base, base, base, base];
+      chart.update();
+    }
+
+    baseInput.addEventListener('input', update);
+    hoursInput.addEventListener('input', update);
+    clientsInput.addEventListener('input', update);
+    update();
+  </script>
+</body>
+</html>
